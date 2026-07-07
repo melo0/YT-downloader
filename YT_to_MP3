@@ -1,0 +1,61 @@
+import json
+import os
+import yt_dlp
+
+
+def run(url, outdir):
+    # Opcje konfiguracji dla yt-dlp
+    ydl_opts = {
+        "format": "bestaudio/best",  # Wybór najlepszej jakość audio
+        "outtmpl": os.path.join(
+            outdir, "%(title)s.%(ext)s"
+        ),  # Ścieżka i nazwa pliku
+        "postprocessors": [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": "192",
+            }
+        ],
+    }
+
+    try:
+        print(f"Pobieranie: {url}...")
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([url])
+        print("Pobieranie zakończone sukcesem!\n")
+    except Exception as e:
+        print(f"Wystąpił błąd przy pobieraniu {url}: {e}\n")
+
+
+# 1. Wczytanie konfiguracji z pliku JSON
+config_file = "konfiguracja.json"
+
+try:
+    with open(config_file, "r", encoding="utf-8") as plik:
+        config_f = json.load(plik)
+
+    # 2. Pobranie danych z pliku
+    dest_directory = config_f.get("sciezka_zapisu")
+    url_list = config_f.get("linki", [])
+
+    # Sprawdzenie, czy folder istnieje, jeśli nie – próba utworzenia
+    if dest_directory and not os.path.exists(dest_directory):
+        os.makedirs(dest_directory)
+        print(f"Utworzono brakujący folder: {dest_directory}")
+
+    # 3. Uruchomienie pętli pobierania
+    if url_list:
+        for link in url_list:
+            run(link, dest_directory)
+    else:
+        print("Lista linków w pliku konfiguracyjnym jest pusta.")
+
+except FileNotFoundError:
+    print(
+        f"Błąd: Nie znaleziono pliku konfiguracyjnego '{config_file}'."
+    )
+except json.JSONDecodeError:
+    print(
+        f"Błąd: Plik '{config_file}' nie jest poprawnym plikiem JSON."
+    )
